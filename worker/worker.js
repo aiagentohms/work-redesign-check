@@ -7,7 +7,7 @@
 //   LIMITS          (KV 바인딩, 필수) 사용량 카운터 저장소
 //   ALLOWED_ORIGIN  (Text, 선택)    기본값 https://aiagentohms.github.io
 //   DAILY_LIMIT     (Text, 선택)    전체 하루 한도 (운영값 100), 기본값 20
-//   PER_IP_LIMIT    (Text, 선택)    같은 사용자 하루 한도, 기본값 3
+//   PER_IP_LIMIT    (Text, 선택)    같은 사용자 하루 한도 (운영값 20), 기본값 3
 //   BASE_URL        (Text, 선택)    기본값 https://api.openai.com/v1
 
 const MAX_TASKS = 20;
