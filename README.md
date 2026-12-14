@@ -56,10 +56,3 @@ AI 모델이 아니라 **투명한 규칙**으로 분류합니다. 그래서 결
 index.html   진단기 본체 (HTML, CSS, JavaScript 한 파일)
 README.md    이 문서
 ```
-
-## 배포 방법 (GitHub Pages)
-
-1. GitHub에서 `work-redesign-check`라는 이름의 **Public** 저장소를 만듭니다.
-2. `index.html`과 `README.md`를 업로드합니다(Add file → Upload files → Commit changes).
-3. 저장소의 **Settings → Pages**에서 Source를 `Deploy from a branch`, Branch를 `main` / `(root)`로 두고 저장합니다.
-4. 1~2분 뒤 https://aiagentohms.github.io/work-redesign-check/ 에서 열립니다.
