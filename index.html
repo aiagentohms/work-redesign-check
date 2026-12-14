@@ -67,6 +67,10 @@ td.cl{min-width:110px}
 .pbox summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--assist);padding:7px 10px;list-style-position:inside}
 .pbox pre{margin:0;padding:4px 12px 8px;white-space:pre-wrap;word-break:keep-all;font-family:inherit;font-size:13px;line-height:1.65;color:var(--text)}
 .pbox .copy{margin:0 12px 10px;padding:5px 12px;font-size:13px;background:var(--accent);color:#fff;border-color:var(--accent)}
+.consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--sub);margin:4px 0 6px}
+.consent input{width:auto;margin-top:4px}
+.aierr{font-size:13px;color:#b3261e;min-height:0}
+.aiout{margin:14px 0 0;white-space:pre-wrap;word-break:keep-all;font-family:inherit;font-size:14px;line-height:1.7;background:var(--assist-bg);border-radius:var(--r);padding:14px 16px;color:#1d3566}
 .howto{margin-top:18px;font-size:13px;color:var(--sub);background:var(--bg);border-radius:8px;padding:10px 12px}
 .how{font-size:13px;color:var(--text);margin-top:4px}
 .how b{color:var(--assist)}
@@ -147,6 +151,16 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
     <span class="note">입력 내용은 이 브라우저에만 저장되며 어디에도 전송되지 않습니다.</span>
     <button class="primary" id="csv">결과 CSV 다운로드</button>
   </div>
+</section>
+
+<section class="card" id="aiCard" hidden>
+  <span class="step">선택</span>
+  <h2>AI 조언 받기</h2>
+  <p class="hint">진단 결과를 생성형 AI에 보내 업무별 조언과 4주 실행 계획을 받아요. 전체 사용자 기준 하루 사용량이 정해져 있어요.</p>
+  <label class="consent"><input type="checkbox" id="aiConsent"> 업무 이름과 진단 결과(한 달 시간, 분류)가 외부 AI(OpenAI)로 전송되는 데 동의하며, 업무 이름에 개인정보를 넣지 않았습니다.</label>
+  <div class="aierr" id="aiErr"></div>
+  <div class="addrow"><button class="primary" id="aiBtn">AI 조언 받기</button><span class="note" id="aiLeft"></span></div>
+  <pre class="aiout" id="aiOut" hidden></pre>
 </section>
 
 <section class="card">
@@ -307,6 +321,25 @@ document.getElementById("csv").onclick=()=>{
   state.tasks.forEach(t=>{const c=classify(t),h=hours(t);lines.push([t.name,FREQ[t.freq].label,t.min,LV[t.rep-1],LV[t.jud-1],LV[t.risk-1],h.toFixed(1),c.label,c.review?"예":"아니오",(h*c.rate).toFixed(1),c.why,tipOf(t,c),promptOf(t,c)].map(q).join(","))});
   const blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="업무재설계진단_결과.csv";document.body.appendChild(a);a.click();a.remove();
+};
+
+const API_URL="";
+const aiCard=document.getElementById("aiCard"),aiBtn=document.getElementById("aiBtn"),aiErr=document.getElementById("aiErr"),aiOut=document.getElementById("aiOut"),aiLeft=document.getElementById("aiLeft"),aiConsent=document.getElementById("aiConsent");
+function setLeft(n){if(typeof n==="number")aiLeft.textContent=`오늘 남은 횟수 ${n}회`}
+if(API_URL){aiCard.hidden=false;fetch(API_URL+"/status").then(r=>r.json()).then(d=>setLeft(d.remaining)).catch(()=>{})}
+aiConsent.onchange=()=>{aiErr.textContent=""};
+aiBtn.onclick=async()=>{
+  aiErr.textContent="";
+  if(!aiConsent.checked){aiErr.textContent="전송 동의에 체크해 주세요.";return}
+  const tasks=state.tasks.filter(t=>t.name.trim()).map(t=>{const c=classify(t);return{name:t.name.trim(),hours:Math.round(hours(t)*10)/10,cls:c.key==="draft"?"AI 보조":c.label,review:c.review}});
+  if(!tasks.length){aiErr.textContent="이름이 있는 업무를 하나 이상 입력해 주세요.";return}
+  aiBtn.disabled=true;const label=aiBtn.textContent;aiBtn.textContent="AI가 조언을 쓰는 중…";
+  try{
+    const r=await fetch(API_URL+"/advice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({job:state.preset,tasks})});
+    const d=await r.json();setLeft(d.remaining);
+    if(!r.ok||!d.advice){aiErr.textContent=d.error||"AI 조언을 받지 못했습니다."}else{aiOut.textContent=d.advice;aiOut.hidden=false}
+  }catch(e){aiErr.textContent="AI 서버에 연결하지 못했습니다. 업무별 프롬프트를 복사해서 써 주세요."}
+  aiBtn.disabled=false;aiBtn.textContent=label;
 };
 
 const saved=load();
