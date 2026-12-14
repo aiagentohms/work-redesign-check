@@ -16,6 +16,17 @@ const CLASSES = ["자동화", "AI 보조", "사람 고유"];
 
 export default {
   async fetch(request, env) {
+    try { return await handle(request, env); }
+    catch (e) {
+      const origin = env.ALLOWED_ORIGIN || "https://aiagentohms.github.io";
+      const msg = !env.LIMITS ? "설정 오류: KV 바인딩(LIMITS)이 없습니다." : !env.OPENAI_API_KEY ? "설정 오류: OPENAI_API_KEY가 없습니다." : "서버 오류가 발생했습니다.";
+      return new Response(JSON.stringify({ error: msg }), { status: 500, headers: { "Access-Control-Allow-Origin": origin, "Content-Type": "application/json; charset=utf-8" } });
+    }
+  },
+};
+
+async function handle(request, env) {
+  {
     const origin = env.ALLOWED_ORIGIN || "https://aiagentohms.github.io";
     const cors = {
       "Access-Control-Allow-Origin": origin,
@@ -77,12 +88,15 @@ export default {
       const res = await fetch(`${env.BASE_URL || "https://api.openai.com/v1"}/chat/completions`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: env.MODEL, messages, max_tokens: 900, temperature: 0.4 }),
+        body: JSON.stringify({ model: env.MODEL, messages, max_completion_tokens: 2000 }),
       });
       if (!res.ok) {
         await env.LIMITS.put(gKey, String(used), { expirationTtl: 172800 }); // 실패한 요청은 한도에서 되돌림
         await env.LIMITS.put(iKey, String(ipUsed), { expirationTtl: 172800 });
-        return json({ error: "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요." }, 502);
+        let detail = "";
+        try { detail = (await res.json()).error?.message || ""; } catch {}
+        const hint = res.status === 401 ? "API 키를 확인해 주세요." : res.status === 404 || /model/i.test(detail) ? "MODEL 값(모델 이름)을 확인해 주세요." : res.status === 429 ? "API 사용 한도에 걸렸습니다." : "잠시 후 다시 시도해 주세요.";
+        return json({ error: `AI 응답을 받지 못했습니다. ${hint}`, detail: detail.slice(0, 200) }, 502);
       }
       const data = await res.json();
       const advice = data.choices?.[0]?.message?.content?.trim() || "";
@@ -90,8 +104,8 @@ export default {
     } catch {
       return json({ error: "AI 서버에 연결하지 못했습니다." }, 502);
     }
-  },
-};
+  }
+}
 
 async function sha256(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));

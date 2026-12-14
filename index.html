@@ -337,7 +337,7 @@ aiBtn.onclick=async()=>{
   try{
     const r=await fetch(API_URL+"/advice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({job:state.preset,tasks})});
     const d=await r.json();setLeft(d.remaining);
-    if(!r.ok||!d.advice){aiErr.textContent=d.error||"AI 조언을 받지 못했습니다."}else{aiOut.textContent=d.advice;aiOut.hidden=false}
+    if(!r.ok||!d.advice){aiErr.textContent=(d.error||"AI 조언을 받지 못했습니다.")+(d.detail?` (${d.detail})`:"")}else{aiOut.textContent=d.advice;aiOut.hidden=false}
   }catch(e){aiErr.textContent="AI 서버에 연결하지 못했습니다. 업무별 프롬프트를 복사해서 써 주세요."}
   aiBtn.disabled=false;aiBtn.textContent=label;
 };
