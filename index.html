@@ -63,6 +63,11 @@ td.cl{min-width:110px}
 .t-human{background:var(--human-bg);color:var(--human)}
 .t-warn{background:var(--warn-bg);color:var(--warn);margin-left:4px}
 .why{font-size:13px;color:var(--sub)}
+.how{font-size:13px;color:var(--text);margin-top:4px}
+.how b{color:var(--assist)}
+.exp{margin-top:18px;border:1.5px solid var(--text);border-radius:var(--r);padding:14px 16px;font-size:14px}
+.exp .k{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:0.02em}
+.exp .t{font-size:16px;font-weight:700;margin:2px 0 6px}
 .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:13px;color:var(--sub)}
 .rules div{background:var(--bg);border-radius:8px;padding:10px 12px}
 .rules b{color:var(--text)}
@@ -94,7 +99,7 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
 <header>
   <div class="en">WORK REDESIGN CHECK</div>
   <h1>업무 재설계 진단기</h1>
-  <p>내가 하는 업무를 하나씩 적고 반복성, 판단 필요도, 리스크를 고르면 <b>자동화 · AI 보조 · 사람 고유</b> 업무로 나누고, AI로 아낄 수 있는 시간과 그 시간을 어디에 쓸지 제안합니다.</p>
+  <p>내가 하는 업무를 하나씩 적고 반복성, 판단 필요도, 리스크를 고르면 <b>자동화 · AI 보조 · 사람 고유</b> 업무로 나누고, 업무별 AI 활용 방법과 이번 주에 해볼 첫 실험, 아낀 시간을 어디에 쓸지까지 제안합니다.</p>
 </header>
 
 <section class="card">
@@ -126,9 +131,10 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
   </div>
   <div class="bars" id="bars"></div>
   <div class="legend"><span><i style="background:#9fd6bf"></i>분류별 업무시간</span><span><i style="background:#1f7a5a"></i>그중 AI로 아낄 수 있는 시간</span></div>
+  <div class="exp" id="exp"></div>
   <div class="suggest" id="suggest"></div>
   <div style="overflow-x:auto"><table>
-    <thead><tr><th>업무</th><th>한 달</th><th>분류</th><th>절감</th><th>근거</th></tr></thead>
+    <thead><tr><th>업무</th><th>한 달</th><th>분류</th><th>절감</th><th>근거와 AI 활용 방법</th></tr></thead>
     <tbody id="result"></tbody>
   </table></div>
   <div class="addrow">
@@ -179,6 +185,9 @@ const PRESETS={
     ["품질 이상 데이터 분석","w",120,2,2,3],["작업 표준서 개정","m",240,1,2,2],["현장 안전점검·개선","w",180,1,3,3]],
   "빈 템플릿":[["","w",60,2,2,1]]
 };
+const TIPS={"채용 공고 작성·게시": "직무기술서를 넣고 생성형 AI에 '이 내용으로 채용 공고 초안을 써줘'라고 요청하고, 채널별 게시 형식은 템플릿으로 고정하세요.", "지원서 1차 스크리닝": "이름·연락처를 지운 지원서를 '직무 요건 5개 기준으로 충족 여부와 근거를 표로 정리해줘'로 요약받고, 합격 여부는 사람이 판단하세요.", "면접 일정 조율": "일정 조사 폼과 캘린더를 연결해 가능한 시간대를 자동으로 맞추고, 안내 메일은 일괄 발송하세요.", "지원자 문의 응대": "자주 묻는 질문을 FAQ로 정리해 자동응답·챗봇에 연결하고, 예외 문의만 직접 응대하세요.", "면접 평가 취합": "평가표를 온라인 폼으로 받아 Excel 피벗이나 자동 집계로 정리하세요.", "최종 합격자 결정·협의": "AI로 후보별 평가 요약표를 만들어 회의 준비 시간을 줄이고, 결정은 사람이 하세요.", "근태·휴가 데이터 집계": "근태 데이터를 Excel 파워쿼리로 불러와 주간 리포트가 자동으로 만들어지게 하세요.", "인사 증명서 발급": "신청 폼 → 템플릿 자동 채우기 → PDF 발급으로 이어지는 셀프서비스로 바꾸세요.", "평가 결과 취합·정리": "평가 데이터는 자동 집계하고, AI에 '부서별 분포와 이상치를 요약해줘'로 1차 분석을 맡기세요.", "보상 데이터 검증": "범위·누락·중복 같은 검증 규칙을 Excel 수식으로 자동 점검하고, 이상 항목 설명 초안은 AI에 맡기세요.", "인사제도 문의 응대": "사내 규정 문서를 바탕으로 답하는 AI 도우미로 1차 답변하고, 근거 조항을 함께 보여주세요.", "저성과자 면담": "AI로 지난 평가·면담 기록 요약과 질문 목록 초안을 준비하고, 면담은 사람이 하세요.", "교육 일정 안내·출결 관리": "신청·출결을 폼과 시트로 연결해 안내 메일과 출결 집계를 자동화하세요.", "교육 만족도 설문 분석": "주관식 응답을 AI에 '주제별로 묶고 대표 의견과 개선점을 정리해줘'로 요약받으세요.", "구성원 서베이 결과 보고": "점수 집계는 자동화하고, AI로 부서별 특징과 보고서 초안을 만든 뒤 해석은 사람이 보완하세요.", "사내 행사 기획": "AI에 목적·인원·예산을 알려주고 기획안 초안과 준비 체크리스트를 받아 다듬으세요.", "조직문화 개선안 설계": "서베이·인터뷰 요약과 타사 사례 조사는 AI에 맡기고, 방향은 구성원과 함께 정하세요.", "리더 코칭": "AI로 코칭 전 리더의 서베이 결과 요약과 질문 초안을 준비하세요.", "거래처 주문·견적 입력": "주문서 양식을 표준화하고, 메일·Excel로 들어온 주문은 RPA로 시스템에 자동 입력하세요.", "영업 실적 집계·보고": "실적 데이터를 파워쿼리·대시보드로 연결해 주간 보고가 자동으로 만들어지게 하세요.", "고객 문의·클레임 1차 응대": "AI로 문의 유형을 분류하고 답변 초안을 받으세요. 클레임 판단은 사람이 하세요.", "제안서·영업자료 작성": "고객 정보와 제품 자료를 주고 AI로 제안서 목차와 초안을 만든 뒤 다듬으세요.", "단가·계약 조건 협상": "AI로 과거 거래 이력과 시장 단가 요약을 준비하고, 협상은 사람이 하세요.", "핵심 고객 관계 관리": "AI로 미팅 전 고객 이슈·이력 브리핑을 만들고, 관계는 사람이 쌓으세요.", "재고 현황 조회·보고": "재고 데이터를 대시보드로 연결해 조회·보고를 자동화하고, 안전재고 미달 시 알림을 받으세요.", "발주서 작성·발송": "재고가 기준점에 닿으면 발주서가 자동 생성되게 하고, 담당자는 승인만 하세요.", "수요 예측 데이터 정리": "과거 출하 데이터 정리는 자동화하고, 추세와 이상치 해석 초안은 AI에 맡기세요.", "납기·출하 일정 조율": "AI로 지연 위험 건을 추리고 공급사 안내 메일 초안을 받으세요. 조율은 사람이 하세요.", "공급사 평가·선정": "AI로 공급사별 품질·납기 데이터 요약표를 준비하고, 선정은 사람이 하세요.", "공급 차질 대응": "AI로 대체 공급처와 영향 범위 자료를 빠르게 정리하고, 결정은 사람이 하세요.", "월간 경영실적 취합": "부서 제출 양식을 통일하고 파워쿼리로 자동 취합하세요.", "경영회의 보고서 작성": "AI에 실적 데이터와 이슈를 주고 보고서 초안과 핵심 메시지 3줄을 받으세요.", "예산 편성·집행 점검": "집행 데이터를 자동 집계하고 초과·미집행 항목이 자동 표시되게 하세요. 판단은 사람이 하세요.", "시장·경쟁사 동향 조사": "AI 검색·요약으로 기사와 공시를 주간 브리핑으로 정리하세요.", "사업계획 수립": "AI로 시장 자료 요약과 시나리오 초안을 준비하고, 전략은 사람이 정하세요.", "투자 의사결정 검토": "AI로 투자안 비교표와 리스크 체크리스트 초안을 만들고, 결정은 사람이 하세요.", "생산 일보 작성": "설비·생산 시스템 데이터를 연결해 일보가 자동으로 만들어지게 하세요.", "설비 가동 데이터 집계": "가동 데이터를 대시보드로 자동 집계하고, 이상 가동 시 알림을 받으세요.", "생산계획 수립·조정": "AI로 수주·재고 데이터를 바탕으로 계획 초안을 받고, 현장 상황 반영은 사람이 하세요.", "품질 이상 데이터 분석": "AI로 불량 데이터의 패턴과 원인 후보를 정리하고, 원인 확정과 조치는 사람이 하세요.", "작업 표준서 개정": "AI에 변경 사항을 주고 표준서 개정 초안과 변경 대비표를 받으세요.", "현장 안전점검·개선": "AI로 점검 기록 요약과 반복 지적 사항을 정리하고, 현장 판단은 사람이 하세요."};
+const GENERIC={auto:"반복 규칙을 정리해 Excel 매크로·파워쿼리, RPA, 메일 자동 발송 등으로 자동 처리하고, 사람은 예외만 확인하세요.",assist:"생성형 AI에 '아래 자료를 [기준]에 따라 분류·요약하고 판단 근거를 표로 정리해줘'처럼 요청해 초안을 받고, 사람이 확정하세요.",draft:"생성형 AI로 초안·구성안을 먼저 받고 사람이 다듬으세요. 예: '[업무]의 초안을 목차와 핵심 메시지 중심으로 써줘'",human:"결정과 대화는 사람이 맡고, AI에는 사전 자료 요약이나 질문 목록 초안 같은 준비 작업만 맡기세요."};
+function tipOf(t,c){let x=TIPS[t.name.trim()]||GENERIC[c.key];if(c.review)x+=" 개인정보는 지운 뒤 입력하고, 결과는 반드시 사람이 최종 확인하세요.";return x}
 const KEY="wrc-state-v1";
 let state={preset:"채용",tasks:[]};
 
@@ -249,6 +258,14 @@ function update(){
     el.append(lab,tr,v);bars.appendChild(el);
   });
 
+  const ex=document.getElementById("exp");ex.innerHTML="";
+  const cand=rows.filter(r=>r.c.key!=="human").sort((a,b)=>b.h*b.c.rate-a.h*a.c.rate)[0];
+  if(cand&&cand.h*cand.c.rate>=0.05){
+    const k=document.createElement("div");k.className="k";k.textContent="이번 주 첫 실험";
+    const t=document.createElement("div");t.className="t";t.textContent=`'${cand.t.name.trim()||"이름 없는 업무"}' - 한 달 ${fmt(cand.h*cand.c.rate)} 절감 예상`;
+    const d=document.createElement("div");d.textContent=tipOf(cand.t,cand.c)+` 지금 한 달 ${fmt(cand.h)}이 드는 업무입니다. 1주일 시도한 뒤 실제 걸린 시간을 기록해 비교해 보세요.`;
+    ex.append(k,t,d);ex.style.display="";
+  }else{ex.style.display="none"}
   const sug=document.getElementById("suggest");
   const top=rows.filter(r=>r.c.key==="human"&&r.t.name.trim()).sort((a,b)=>b.h-a.h).slice(0,2).map(r=>r.t.name.trim());
   if(!rows.length||saved<0.05){sug.textContent="업무를 입력하면 아낀 시간을 어디에 다시 쓸지 제안해 드립니다."}
@@ -263,7 +280,7 @@ function update(){
     const c3=document.createElement("td");c3.className="cl";c3.dataset.l="분류";const tg=document.createElement("span");tg.className="tag t-"+r.c.key;tg.textContent=r.c.label;c3.appendChild(tg);
     if(r.c.review){const w=document.createElement("span");w.className="tag t-warn";w.textContent="사람 최종 검토";c3.appendChild(w)}
     const c4=document.createElement("td");c4.className="num";c4.dataset.l="절감";c4.textContent="-"+fmt(r.h*r.c.rate);
-    const c5=document.createElement("td");c5.className="why";c5.textContent=r.c.why;
+    const c5=document.createElement("td");const w5=document.createElement("div");w5.className="why";w5.textContent=r.c.why;const h5=document.createElement("div");h5.className="how";const hb=document.createElement("b");hb.textContent="활용 방법 ";h5.append(hb,document.createTextNode(tipOf(r.t,r.c)));c5.append(w5,h5);
     tr.append(c1,c2,c3,c4,c5);tb.appendChild(tr);
   });
   save();
@@ -273,8 +290,8 @@ function renderAll(){renderPresets();renderTasks();update()}
 document.getElementById("add").onclick=()=>{state.tasks.push({name:"",freq:"w",min:60,rep:2,jud:2,risk:1});renderTasks();update();const ins=document.querySelectorAll("#tasks .name input");if(ins.length)ins[ins.length-1].focus()};
 document.getElementById("csv").onclick=()=>{
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const lines=[["업무","빈도","1회(분)","반복성","판단 필요도","리스크","한 달(시간)","분류","사람 최종 검토","절감(시간)","근거"].map(q).join(",")];
-  state.tasks.forEach(t=>{const c=classify(t),h=hours(t);lines.push([t.name,FREQ[t.freq].label,t.min,LV[t.rep-1],LV[t.jud-1],LV[t.risk-1],h.toFixed(1),c.label,c.review?"예":"아니오",(h*c.rate).toFixed(1),c.why].map(q).join(","))});
+  const lines=[["업무","빈도","1회(분)","반복성","판단 필요도","리스크","한 달(시간)","분류","사람 최종 검토","절감(시간)","근거","AI 활용 방법"].map(q).join(",")];
+  state.tasks.forEach(t=>{const c=classify(t),h=hours(t);lines.push([t.name,FREQ[t.freq].label,t.min,LV[t.rep-1],LV[t.jud-1],LV[t.risk-1],h.toFixed(1),c.label,c.review?"예":"아니오",(h*c.rate).toFixed(1),c.why,tipOf(t,c)].map(q).join(","))});
   const blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="업무재설계진단_결과.csv";document.body.appendChild(a);a.click();a.remove();
 };
