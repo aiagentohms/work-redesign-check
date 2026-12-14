@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 재설계 진단기 | Work Redesign Check</title>
+<meta name="description" content="내 업무를 자동화, AI 보조, 사람 고유 업무로 나누고 AI로 아낄 수 있는 시간을 계산하는 셀프 진단 도구">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#f6f6f4;--card:#ffffff;--text:#1d1d1b;--sub:#5f5f5a;--muted:#8a8a84;--line:#e4e4df;
+  --auto:#1f7a5a;--auto-bg:#e3f3ec;--assist:#2b5fb8;--assist-bg:#e6eefb;--human:#6b4fb3;--human-bg:#efeafb;
+  --warn:#9a5a00;--warn-bg:#fdf1dc;--accent:#1d1d1b;--r:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 20px 48px}
+header h1{font-size:26px;font-weight:700;margin:0 0 4px;letter-spacing:-0.02em}
+header .en{font-size:13px;color:var(--muted);font-weight:500;letter-spacing:0.02em}
+header p{color:var(--sub);margin:10px 0 0;max-width:720px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:20px}
+.card h2{font-size:17px;margin:0 0 4px;font-weight:700}
+.card .hint{font-size:13px;color:var(--sub);margin:0 0 14px}
+.step{display:inline-block;font-size:12px;font-weight:600;color:var(--sub);background:var(--bg);border-radius:20px;padding:2px 10px;margin-bottom:8px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer;border-radius:var(--r);border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px;font-size:14px}
+button:hover{border-color:#bdbdb6}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.ghost{border-color:transparent;color:var(--muted);padding:6px 8px;white-space:nowrap}
+button.ghost:hover{color:#b3261e}
+.thead,.task{display:grid;grid-template-columns:minmax(0,2.2fr) 92px 84px 96px 96px 96px 52px;gap:8px;align-items:center}
+.thead{font-size:12px;color:var(--muted);padding:0 0 8px;border-bottom:1px solid var(--line)}
+.task{padding:10px 0;border-bottom:1px solid var(--line)}
+.task label.m{display:none}
+input,select{font:inherit;font-size:14px;width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:#fff;color:var(--text)}
+input:focus,select:focus{outline:2px solid #c9d8f5;border-color:#8fb0e8}
+.fld{display:block}
+.addrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.note{font-size:12px;color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.metric{background:var(--bg);border-radius:var(--r);padding:16px}
+.metric .l{font-size:13px;color:var(--sub)}
+.metric .v{font-size:26px;font-weight:700;letter-spacing:-0.02em}
+.metric .s{font-size:12px;color:var(--muted)}
+.bars{margin-top:18px}
+.bar{display:grid;grid-template-columns:96px minmax(0,1fr) 170px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.track{height:22px;background:var(--bg);border-radius:6px;overflow:hidden;position:relative}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.saved{position:absolute;left:0;top:0;bottom:0;border-radius:6px 0 0 6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.suggest{margin-top:18px;background:var(--human-bg);border-radius:var(--r);padding:14px 16px;color:#3d2a73;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:500;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num{white-space:nowrap}
+td.nm{min-width:150px;font-weight:500}
+td.cl{min-width:110px}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.t-auto{background:var(--auto-bg);color:var(--auto)}
+.t-assist,.t-draft{background:var(--assist-bg);color:var(--assist)}
+.t-human{background:var(--human-bg);color:var(--human)}
+.t-warn{background:var(--warn-bg);color:var(--warn);margin-left:4px}
+.why{font-size:13px;color:var(--sub)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:13px;color:var(--sub)}
+.rules div{background:var(--bg);border-radius:8px;padding:10px 12px}
+.rules b{color:var(--text)}
+footer{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
+.empty{color:var(--muted);font-size:14px;padding:16px 0}
+@media (max-width:760px){
+  .wrap{padding:22px 14px 40px}
+  header h1{font-size:22px}
+  .thead{display:none}
+  .task{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:14px 0}
+  .task .name{grid-column:1/-1}
+  .task .del{grid-column:1/-1;justify-self:end}
+  .task label.m{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+  .metrics{grid-template-columns:1fr}
+  .metric .v{font-size:22px}
+  .bar{grid-template-columns:72px minmax(0,1fr);}
+  .bar .bv{grid-column:2;font-size:12px;color:var(--sub);margin-top:-4px}
+  .rules{grid-template-columns:1fr}
+  table thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border-bottom:1px solid var(--line);padding:10px 0}
+  td{border:none;padding:2px 0}
+  td[data-l]::before{content:attr(data-l);display:inline-block;min-width:44px;font-size:12px;color:var(--muted)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="en">WORK REDESIGN CHECK</div>
+  <h1>업무 재설계 진단기</h1>
+  <p>내가 하는 업무를 하나씩 적고 반복성, 판단 필요도, 리스크를 고르면 <b>자동화 · AI 보조 · 사람 고유</b> 업무로 나누고, AI로 아낄 수 있는 시간과 그 시간을 어디에 쓸지 제안합니다.</p>
+</header>
+
+<section class="card">
+  <span class="step">1단계</span>
+  <h2>직무 선택</h2>
+  <p class="hint">가까운 직무를 고르면 대표 업무가 채워집니다. 내 상황에 맞게 고치거나 추가해 주세요.</p>
+  <div class="presets" id="presets"></div>
+</section>
+
+<section class="card">
+  <span class="step">2단계</span>
+  <h2>업무 입력</h2>
+  <p class="hint">한 달 시간은 빈도와 1회 소요 시간으로 자동 계산합니다. 리스크는 개인정보를 다루거나 오류가 생겼을 때 영향이 큰 정도입니다.</p>
+  <div class="thead"><div>업무</div><div>빈도</div><div>1회(분)</div><div>반복성</div><div>판단 필요도</div><div>리스크</div><div></div></div>
+  <div id="tasks"></div>
+  <div class="addrow">
+    <button id="add">+ 업무 추가</button>
+    <span class="note">월 근무일 20일, 월 4.3주 기준으로 계산합니다.</span>
+  </div>
+</section>
+
+<section class="card">
+  <span class="step">3단계</span>
+  <h2>진단 결과</h2>
+  <div class="metrics">
+    <div class="metric"><div class="l">한 달 업무시간</div><div class="v" id="mTotal">-</div><div class="s" id="mCount"></div></div>
+    <div class="metric"><div class="l">AI로 아낄 수 있는 시간</div><div class="v" id="mSaved">-</div><div class="s" id="mSavedPct"></div></div>
+    <div class="metric"><div class="l">사람 고유 업무 비중</div><div class="v" id="mHuman">-</div><div class="s">판단과 관계가 핵심인 업무</div></div>
+  </div>
+  <div class="bars" id="bars"></div>
+  <div class="legend"><span><i style="background:#9fd6bf"></i>분류별 업무시간</span><span><i style="background:#1f7a5a"></i>그중 AI로 아낄 수 있는 시간</span></div>
+  <div class="suggest" id="suggest"></div>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>업무</th><th>한 달</th><th>분류</th><th>절감</th><th>근거</th></tr></thead>
+    <tbody id="result"></tbody>
+  </table></div>
+  <div class="addrow">
+    <span class="note">입력 내용은 이 브라우저에만 저장되며 어디에도 전송되지 않습니다.</span>
+    <button class="primary" id="csv">결과 CSV 다운로드</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>분류 기준</h2>
+  <p class="hint">AI가 아니라 투명한 규칙으로 분류합니다. 그래서 왜 이 결과가 나왔는지 언제든 설명할 수 있습니다.</p>
+  <div class="rules">
+    <div><b>자동화 (절감 80%)</b><br>반복성 높음·중간 + 판단 낮음. 규칙으로 처리할 수 있는 업무.</div>
+    <div><b>AI 보조 (절감 40%)</b><br>반복성 높음·중간 + 판단 중간. AI가 초안·분류를 하고 사람이 결정.</div>
+    <div><b>AI 보조 - 초안 (절감 20%)</b><br>반복성 낮음 + 판단 낮음·중간. 매번 다르지만 초안 작성은 AI가 도움.</div>
+    <div><b>사람 고유 (절감 10%)</b><br>판단 필요도 높음. AI는 자료 준비만 돕고 결정과 대화는 사람이.</div>
+    <div style="grid-column:1/-1"><b>리스크 높음</b> → 분류는 유지하되 <b>사람 최종 검토</b>를 표시하고, 검토 시간을 반영해 절감률을 절반으로 낮춥니다.</div>
+  </div>
+</section>
+
+<footer>개인 포트폴리오 프로젝트 · 업무 재설계 진단기 · 실제 기업의 공식 도구가 아닙니다.</footer>
+</div>
+
+<script>
+const LV=["낮음","중간","높음"];
+const FREQ={d:{label:"매일",mult:20},w:{label:"매주",mult:4.3},m:{label:"매월",mult:1}};
+const PRESETS={
+  "채용":[
+    ["채용 공고 작성·게시","m",240,2,1,1],["지원서 1차 스크리닝","w",300,3,2,3],["면접 일정 조율","w",120,3,1,1],
+    ["지원자 문의 응대","d",30,3,1,2],["면접 평가 취합","w",60,3,1,2],["최종 합격자 결정·협의","m",240,1,3,3]],
+  "인사운영":[
+    ["근태·휴가 데이터 집계","w",120,3,1,2],["인사 증명서 발급","d",20,3,1,2],["평가 결과 취합·정리","m",480,2,2,3],
+    ["보상 데이터 검증","m",360,2,2,3],["인사제도 문의 응대","d",40,3,2,1],["저성과자 면담","m",240,1,3,3]],
+  "교육·조직문화":[
+    ["교육 일정 안내·출결 관리","w",90,3,1,1],["교육 만족도 설문 분석","m",240,2,2,1],["구성원 서베이 결과 보고","m",480,2,2,2],
+    ["사내 행사 기획","m",600,1,2,1],["조직문화 개선안 설계","m",480,1,3,2],["리더 코칭","w",120,1,3,2]],
+  "빈 템플릿":[["","w",60,2,2,1]]
+};
+const KEY="wrc-state-v1";
+let state={preset:"채용",tasks:[]};
+
+function fromPreset(name){return PRESETS[name].map(t=>({name:t[0],freq:t[1],min:t[2],rep:t[3],jud:t[4],risk:t[5]}))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.tasks))return s}catch(e){}return null}
+
+function hours(t){const m=Math.max(0,Number(t.min)||0);return m*FREQ[t.freq].mult/60}
+function classify(t){
+  let c;
+  if(t.jud===3)c={key:"human",label:"사람 고유",rate:0.1,why:"판단 필요도가 높아 사람이 결정해야 합니다. AI는 자료 준비만 돕습니다."};
+  else if(t.rep>=2&&t.jud===1)c={key:"auto",label:"자동화",rate:0.8,why:"반복되고 판단이 거의 필요 없어 규칙으로 처리할 수 있습니다."};
+  else if(t.rep>=2)c={key:"assist",label:"AI 보조",rate:0.4,why:"반복되지만 판단이 필요합니다. AI가 초안·분류를 하고 사람이 확정합니다."};
+  else c={key:"draft",label:"AI 보조",rate:0.2,why:"매번 달라 자동화는 어렵지만 초안 작성 시간을 줄일 수 있습니다."};
+  c.review=t.risk===3;
+  if(c.review){c.rate=c.rate/2;c.why+=" 리스크가 높아 사람이 최종 검토해야 하므로 절감률을 절반으로 낮췄습니다."}
+  return c;
+}
+const fmt=h=>{const r=Math.round(h*10)/10;return (Number.isInteger(r)?r:r.toFixed(1))+"시간"};
+
+function renderPresets(){
+  const box=document.getElementById("presets");box.innerHTML="";
+  Object.keys(PRESETS).forEach(name=>{
+    const b=document.createElement("button");b.textContent=name;if(state.preset===name)b.className="on";
+    b.onclick=()=>{state.preset=name;state.tasks=fromPreset(name);renderAll()};box.appendChild(b);
+  });
+}
+function opt(sel,list,val){list.forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;if(String(v)===String(val))o.selected=true;sel.appendChild(o)})}
+function field(cls,labelText,el){const w=document.createElement("div");w.className=cls;const l=document.createElement("label");l.className="m";l.textContent=labelText;w.appendChild(l);el.classList.add("fld");w.appendChild(el);return w}
+function renderTasks(){
+  const box=document.getElementById("tasks");box.innerHTML="";
+  state.tasks.forEach((t,i)=>{
+    const row=document.createElement("div");row.className="task";
+    const name=document.createElement("input");name.value=t.name;name.placeholder="예: 주간 근태 현황 보고";name.oninput=e=>{t.name=e.target.value;update()};
+    const fq=document.createElement("select");opt(fq,Object.entries(FREQ).map(([k,v])=>[k,v.label]),t.freq);fq.onchange=e=>{t.freq=e.target.value;update()};
+    const mn=document.createElement("input");mn.type="number";mn.min="0";mn.step="5";mn.inputMode="numeric";mn.value=t.min;mn.oninput=e=>{t.min=e.target.value;update()};
+    const mk=(k)=>{const s=document.createElement("select");opt(s,LV.map((l,j)=>[j+1,l]),t[k]);s.onchange=e=>{t[k]=Number(e.target.value);update()};return s};
+    const del=document.createElement("button");del.className="ghost del";del.textContent="삭제";del.setAttribute("aria-label","업무 삭제");del.onclick=()=>{state.tasks.splice(i,1);renderAll()};
+    row.append(field("name","업무",name),field("","빈도",fq),field("","1회 소요(분)",mn),field("","반복성",mk("rep")),field("","판단 필요도",mk("jud")),field("","리스크",mk("risk")),del);
+    box.appendChild(row);
+  });
+  if(!state.tasks.length){const e=document.createElement("div");e.className="empty";e.textContent="업무를 추가해 진단을 시작하세요.";box.appendChild(e)}
+}
+function update(){
+  const rows=state.tasks.map(t=>({t,h:hours(t),c:classify(t)}));
+  const total=rows.reduce((a,r)=>a+r.h,0);
+  const saved=rows.reduce((a,r)=>a+r.h*r.c.rate,0);
+  const human=rows.filter(r=>r.c.key==="human").reduce((a,r)=>a+r.h,0);
+  document.getElementById("mTotal").textContent=fmt(total);
+  document.getElementById("mCount").textContent=`업무 ${rows.length}개`;
+  document.getElementById("mSaved").textContent=fmt(saved);
+  document.getElementById("mSavedPct").textContent=total?`전체의 ${Math.round(saved/total*100)}%`:"";
+  document.getElementById("mHuman").textContent=total?Math.round(human/total*100)+"%":"-";
+
+  const groups=[["auto","자동화","#9fd6bf","#1f7a5a"],["assist","AI 보조","#b3c9f0","#2b5fb8"],["human","사람 고유","#cfc2f0","#6b4fb3"]];
+  const bars=document.getElementById("bars");bars.innerHTML="";
+  const max=Math.max(1,...groups.map(g=>rows.filter(r=>(r.c.key==="draft"?"assist":r.c.key)===g[0]).reduce((a,r)=>a+r.h,0)));
+  groups.forEach(([k,label,light,dark])=>{
+    const rs=rows.filter(r=>(r.c.key==="draft"?"assist":r.c.key)===k);
+    const h=rs.reduce((a,r)=>a+r.h,0),s=rs.reduce((a,r)=>a+r.h*r.c.rate,0);
+    const el=document.createElement("div");el.className="bar";
+    const lab=document.createElement("div");lab.textContent=label;
+    const tr=document.createElement("div");tr.className="track";
+    const f=document.createElement("div");f.className="fill";f.style.width=(h/max*100)+"%";f.style.background=light;
+    const sv=document.createElement("div");sv.className="saved";sv.style.width=(s/max*100)+"%";sv.style.background=dark;
+    tr.append(f,sv);
+    const v=document.createElement("div");v.className="bv";v.textContent=`${fmt(h)} 중 ${fmt(s)} 절감`;
+    el.append(lab,tr,v);bars.appendChild(el);
+  });
+
+  const sug=document.getElementById("suggest");
+  const top=rows.filter(r=>r.c.key==="human"&&r.t.name.trim()).sort((a,b)=>b.h-a.h).slice(0,2).map(r=>r.t.name.trim());
+  if(!rows.length||saved<0.05){sug.textContent="업무를 입력하면 아낀 시간을 어디에 다시 쓸지 제안해 드립니다."}
+  else{const days=Math.round(saved/8*10)/10;const head=`AI로 한 달 ${fmt(saved)}, 근무일로 약 ${days}일을 아낄 수 있습니다. `;
+    sug.textContent=head+(top.length?`이 시간을 ${top.map(n=>`'${n}'`).join(", ")}처럼 사람만 할 수 있는 업무와 구성원 면담, 업무 개선 실험, 새로운 역량 학습에 다시 배치해 보세요. `:`입력한 업무 중 판단 필요도가 높은 업무는 없습니다. 아낀 시간을 구성원 면담, 업무 개선 실험, 새로운 역량 학습처럼 사람만 할 수 있는 일에 배치해 보세요. `)+"시스템은 반복 업무를, 사람은 판단·관계·학습을 맡는 구조입니다."}
+
+  const tb=document.getElementById("result");tb.innerHTML="";
+  rows.forEach(r=>{
+    const tr=document.createElement("tr");
+    const c1=document.createElement("td");c1.className="nm";c1.textContent=r.t.name.trim()||"(이름 없는 업무)";
+    const c2=document.createElement("td");c2.className="num";c2.dataset.l="한 달";c2.textContent=fmt(r.h);
+    const c3=document.createElement("td");c3.className="cl";c3.dataset.l="분류";const tg=document.createElement("span");tg.className="tag t-"+r.c.key;tg.textContent=r.c.label;c3.appendChild(tg);
+    if(r.c.review){const w=document.createElement("span");w.className="tag t-warn";w.textContent="사람 최종 검토";c3.appendChild(w)}
+    const c4=document.createElement("td");c4.className="num";c4.dataset.l="절감";c4.textContent="-"+fmt(r.h*r.c.rate);
+    const c5=document.createElement("td");c5.className="why";c5.textContent=r.c.why;
+    tr.append(c1,c2,c3,c4,c5);tb.appendChild(tr);
+  });
+  save();
+}
+function renderAll(){renderPresets();renderTasks();update()}
+
+document.getElementById("add").onclick=()=>{state.tasks.push({name:"",freq:"w",min:60,rep:2,jud:2,risk:1});renderTasks();update();const ins=document.querySelectorAll("#tasks .name input");if(ins.length)ins[ins.length-1].focus()};
+document.getElementById("csv").onclick=()=>{
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[["업무","빈도","1회(분)","반복성","판단 필요도","리스크","한 달(시간)","분류","사람 최종 검토","절감(시간)","근거"].map(q).join(",")];
+  state.tasks.forEach(t=>{const c=classify(t),h=hours(t);lines.push([t.name,FREQ[t.freq].label,t.min,LV[t.rep-1],LV[t.jud-1],LV[t.risk-1],h.toFixed(1),c.label,c.review?"예":"아니오",(h*c.rate).toFixed(1),c.why].map(q).join(","))});
+  const blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="업무재설계진단_결과.csv";document.body.appendChild(a);a.click();a.remove();
+};
+
+const saved=load();
+if(saved){state=saved;if(!PRESETS[state.preset])state.preset="빈 템플릿"}else{state.tasks=fromPreset(state.preset)}
+renderAll();
+</script>
+</body>
+</html>
