@@ -323,7 +323,7 @@ document.getElementById("csv").onclick=()=>{
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="업무재설계진단_결과.csv";document.body.appendChild(a);a.click();a.remove();
 };
 
-const API_URL="";
+const API_URL="https://wrc-advice.myeongseokfive-303.workers.dev";
 const aiCard=document.getElementById("aiCard"),aiBtn=document.getElementById("aiBtn"),aiErr=document.getElementById("aiErr"),aiOut=document.getElementById("aiOut"),aiLeft=document.getElementById("aiLeft"),aiConsent=document.getElementById("aiConsent");
 function setLeft(n){if(typeof n==="number")aiLeft.textContent=`오늘 남은 횟수 ${n}회`}
 if(API_URL){aiCard.hidden=false;fetch(API_URL+"/status").then(r=>r.json()).then(d=>setLeft(d.remaining)).catch(()=>{})}
